@@ -45,6 +45,30 @@ function riichiTileIndex(p: PlayerInfo | undefined): number | undefined {
   return rev >= 0 ? p.discards.length - 1 - rev : undefined;
 }
 
+/**
+ * 席の風・役割を表示用に読む。
+ * データの seat には「北」「東家」「親(対面に仮配置)」「北家(対面に仮配置)」「相手」などが入る。
+ * 問題文の「親」「北家」などと盤面のラベルを一致させるため、席名（対面など）より優先して出す。
+ */
+export function seatInfo(
+  p: PlayerInfo | undefined,
+  seatLabel: string,
+): { label: string; dealer: boolean } {
+  const raw = (p?.seat ?? "").trim();
+  if (!raw || raw === seatLabel || raw === "自分" || raw === "対面") {
+    return { label: seatLabel, dealer: false };
+  }
+  const provisional = raw.includes("仮配置");
+  const head = raw.replace(/[（(].*$/, "");
+  const wind = head.match(/^(東|南|西|北)家?$/)?.[1];
+  if (wind) {
+    const label = provisional ? `${wind}家` : `${seatLabel}・${wind}家`;
+    return { label, dealer: wind === "東" };
+  }
+  if (head === "親") return { label: provisional ? "親" : `${seatLabel}・親`, dealer: true };
+  return { label: head, dealer: false };
+}
+
 function backTileCount(p: PlayerInfo | undefined): number {
   const meldTiles = (p?.melds ?? []).reduce((acc, m) => {
     return acc + (m.type === "kan" || m.type === "ankan" ? 4 : 3);
@@ -167,6 +191,15 @@ function Melds({ melds, tileSize, rotation = 0, vertical = false }: MeldsProps) 
   );
 }
 
+/** 親（東家）の目印 */
+function DealerBadge() {
+  return (
+    <span className="text-[8px] font-bold text-yellow-900 bg-yellow-300 rounded px-0.5" aria-label="親">
+      親
+    </span>
+  );
+}
+
 // ─────────────────────────────────────
 // 中央情報パネル
 // ─────────────────────────────────────
@@ -178,6 +211,7 @@ function CenterPanel({ q }: { q: Question }) {
     (sit?.round?.honba ?? 0) > 0 ||
     (sit?.round?.kyotaku ?? 0) > 0 ||
     hasDora ||
+    !!sit?.turn ||
     !!sit?.scores;
 
   // 中央情報が無いときは背景付きの箱を出さない（空の緑矩形が卓中央に残るのを防ぐ）。
@@ -196,6 +230,9 @@ function CenterPanel({ q }: { q: Question }) {
       )}
       {(sit.round?.kyotaku ?? 0) > 0 && (
         <div className="text-[10px] text-green-300">供託{sit.round!.kyotaku}</div>
+      )}
+      {!!sit.turn && (
+        <div className="text-[10px] text-green-200">{sit.turn}巡目</div>
       )}
       {hasDora && (
         <div className="flex flex-col items-center gap-0.5">
@@ -257,6 +294,7 @@ function PlayerZone({
   const riichi  = p?.riichi;
   const ri      = riichiTileIndex(p);
   const backCount = hasHand ? 0 : Math.min(maxBackTiles, backTileCount(p));
+  const info = seatInfo(p, label);
 
   // 手牌コンテナ:
   //   self / toimen → flex-row（横並び）
@@ -282,7 +320,8 @@ function PlayerZone({
 
       {/* ラベル + リーチ */}
       <div className="flex items-center gap-1">
-        <span className="text-[9px] text-green-500">{label}</span>
+        <span className="text-[9px] text-green-500">{info.label}</span>
+        {info.dealer && <DealerBadge />}
         {riichi && (
           <span className="text-[8px] font-bold text-red-400 bg-red-950/60 border border-red-700 rounded px-0.5">
             R
@@ -340,7 +379,7 @@ export default function BoardView({ q }: BoardViewProps) {
     playerHasTiles(kamicha) || playerHasTiles(shimocha);
 
   // 中央情報（局・ドラ・点数）の有無。
-  const hasCenter = !!sit?.round || (sit?.dora?.length ?? 0) > 0 || !!sit?.scores;
+  const hasCenter = !!sit?.round || (sit?.dora?.length ?? 0) > 0 || !!sit?.turn || !!sit?.scores;
 
   // 牌姿が未登録の問題は、空の卓ではなく「牌姿未登録（要確認）＋原本画像参照」を表示する。
   // （牌姿は推測で捏造しない方針。needsReview 問題の多くがこれに該当する）
@@ -435,6 +474,15 @@ export default function BoardView({ q }: BoardViewProps) {
       {/* ── 自分の手牌エリア ── */}
       {(hasHand || hasSelfMeld) && (
         <div className="bg-green-900/60 rounded-lg p-2 border-t border-green-700/40">
+          {(() => {
+            const info = seatInfo(selfPlayer, "自分");
+            return info.label !== "自分" || info.dealer ? (
+              <div className="flex items-center gap-1 mb-1">
+                <span className="text-[9px] text-green-500">{info.label}</span>
+                {info.dealer && <DealerBadge />}
+              </div>
+            ) : null;
+          })()}
           {hasHand && (
             <HandDisplay
               hand={selfPlayer!.hand!}
