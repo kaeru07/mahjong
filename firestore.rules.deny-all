@@ -1,0 +1,9 @@
+rules_version = '2';
+// 何切るクイズ 自分専用 Web 版：持ち主のアカウントが決まるまでの、すべて拒否するルール。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

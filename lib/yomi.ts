@@ -1,7 +1,12 @@
 import yomiData from "@/data/yomi-questions.json";
 import { YomiQuestion, SeatKey, SourceValidation, SourceValidationStatus } from "@/types/yomi";
 
-const questions: YomiQuestion[] = yomiData as YomiQuestion[];
+// 自分専用 Web 版では同梱データは空で、サインイン後に setYomiQuestions() で差し込む。
+let questions: YomiQuestion[] = yomiData as YomiQuestion[];
+
+export function setYomiQuestions(raw: YomiQuestion[]): void {
+  questions = raw;
+}
 
 export function getAllYomiQuestions(): YomiQuestion[] {
   return questions;

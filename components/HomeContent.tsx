@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Question } from "@/types/question";
 import {
+  getAllQuestions,
   filterQuestions,
   getDifficultyLabel,
   getAllTags,
@@ -24,13 +25,15 @@ export default function HomeContent({
   const params = useSearchParams();
 
   // base（JSON）+ localStorage追加分をマージ
+  // 自分専用 Web 版ではビルド時の allQuestions は空なので、サインイン後に読み込んだ分を使う
   const [mergedQuestions] = useState<Question[]>(() => {
     if (typeof window === "undefined") return allQuestions;
+    const base = allQuestions.length > 0 ? allQuestions : getAllQuestions();
     const imported = getImportedQuestions();
-    if (imported.length === 0) return allQuestions;
-    const baseIds = new Set(allQuestions.map((q) => q.id));
+    if (imported.length === 0) return base;
+    const baseIds = new Set(base.map((q) => q.id));
     const unique = imported.filter((q) => !baseIds.has(q.id));
-    return [...allQuestions, ...unique];
+    return [...base, ...unique];
   });
 
   // マージ後のデータからタグ・難易度を導出

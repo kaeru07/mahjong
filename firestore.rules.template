@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// 何切るクイズ 自分専用 Web 版のデータベースのルール。
+// - 問題データ（private/questions と private/yomi）を読めるのは、許可した1つのアカウントだけ。
+// - 書き込みはアプリからは一切できない（データの入れ替えは PC の管理スクリプトから行う）。
+// - それ以外の場所は誰も読み書きできない。
+// __OWNER_UID__ は scripts/web-private/render-rules.mjs がローカルの設定から埋める。
+// UID が未設定のときは、すべて拒否するルールが作られる。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.uid == '__OWNER_UID__'
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    match /private/{docId} {
+      allow get: if isOwner() && docId in ['questions', 'yomi'];
+      allow list, create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

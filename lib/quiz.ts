@@ -13,12 +13,21 @@ function normalizeTag(t: string): string {
   return t.trim();
 }
 
-// JSON 全問を読み込み、difficulty を正規化して返す
-const questions: Question[] = (questionsData as Question[]).map((q) => ({
-  ...q,
-  difficulty: normalizeDifficulty(q.difficulty),
-  tags: q.tags?.map(normalizeTag).filter((t) => t.length > 0),
-}));
+function normalizeQuestions(raw: Question[]): Question[] {
+  return raw.map((q) => ({
+    ...q,
+    difficulty: normalizeDifficulty(q.difficulty),
+    tags: q.tags?.map(normalizeTag).filter((t) => t.length > 0),
+  }));
+}
+
+// JSON 全問を読み込み、difficulty を正規化して返す。
+// 自分専用 Web 版では同梱データは空で、サインイン後に setQuestions() で差し込む。
+let questions: Question[] = normalizeQuestions(questionsData as Question[]);
+
+export function setQuestions(raw: Question[]): void {
+  questions = normalizeQuestions(raw);
+}
 
 export function getAllQuestions(): Question[] {
   return questions;

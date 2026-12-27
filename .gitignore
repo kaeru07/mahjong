@@ -59,3 +59,11 @@ data/rejected/**/*.json
 # 原本差分レポート（ローカルのレビュー材料・コミットしない）
 data/source-validation/
 *.mjlog
+
+# 自分専用 Web 版（Firebase）：持ち主の UID を埋めたルールとローカル設定はコミットしない
+/firestore.rules
+.firebase/
+firebase-debug.log
+firestore-debug.log
+users-export*.json
+.firebaserc
